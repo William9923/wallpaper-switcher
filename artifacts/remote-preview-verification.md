@@ -1,18 +1,21 @@
-# Remote preview verification
+# Source plugins and thumbnail-preview verification
 
 ## Result
 
-The remote catalog and lazy image-preview flow passed automated and live-source checks. No real wallpaper was changed. All downloaded test images and index files were stored in a temporary cache and removed after testing.
+The picker discovers providers from `sources/*.py`; `local` and `walls` are providers. Preview assets and full-resolution assets are separate. No real wallpaper was changed during testing.
 
 ## Checks performed
 
 - `bash -n wallpaper-picker setup.sh tests/smoke.sh` — passed.
-- `python3 -m unittest discover -s tests -p 'test_*.py' -v` — 3 tests passed. Covers safe catalog filtering, Git blob size/hash validation, cache reuse, progress completion, and rejection of corrupt downloads.
-- `./tests/smoke.sh` — passed. Covers local selection/cancel behavior and safe, repeatable setup symlink creation.
-- Live GitHub catalog fetch — indexed 1,639 still-image entries at commit `e8d8a42e4fbecb2cf9619995edbc7ce19610bbd8` without cloning image blobs.
-- Live remote preview — fetched `abstract/a_blue_and_orange_background.jpg` (6,026,713 bytes), verified it against GitHub's Git blob SHA, observed 2 progress updates, and rendered it with Chafa. The preview command was invoked through Fish.
-- Remote selection/apply path — exercised `wallpick walls` with a fake fzf selector and mocked `plasma-apply-wallpaperimage`; it selected the cached image and passed its local path to the setter.
+- `python3 -m unittest discover -s tests -p 'test_*.py' -v` — 6 tests passed. Covers dynamic provider discovery, GitHub tree parsing and cache migration, separate preview/full assets, progress output, and rejection of corrupt full downloads.
+- `./tests/smoke.sh` — passed, including local selection/cancel and safe setup-symlink behavior.
+- Migrated the existing cached `dharmx/walls` catalog (1,639 entries) to the new provider cache, so the picker can still list it while GitHub's unauthenticated API quota is exhausted.
+- Live thumbnail test: fetched a 640×360 WebP via wsrv.nl for `abstract/a_blue_and_orange_background.jpg`. Thumbnail cache: **32,408 bytes**. The **6,026,713-byte** original was absent from the new cache before selection.
+- Live apply-path test used a fake fzf selection and mocked Plasma setter. Pressing Enter fetched the full raw GitHub image, verified its Git blob hash, and passed the full local path to the mock setter.
+- Fish preview command and a real fzf pseudo-terminal preview both showed the progress/“Preview ready” frame. The automated pseudo-terminal harness did not exit cleanly on Escape, so the real interactive cancel path still needs a manual check.
 
-## Not covered
+## Limitations
 
-A fully interactive terminal session was not cleanly automated: the pseudo-terminal harness captured the fzf progress output but did not reliably exit on Escape. Please manually run `wallpick walls` and press Escape to verify the experience in your actual Alacritty/tmux setup. Applying to Plasma was intentionally mocked to avoid changing your desktop.
+GitHub's unauthenticated API returned **403 rate limit exceeded** when this test tried to fetch a fresh catalog. Provider parsing/cache behavior is covered by unit tests; the existing cached catalog was migrated instead. The live thumbnail/full-image checks used a known item from that catalog.
+
+Thumbnail previews use the third-party wsrv.nl service. Its privacy and cache tradeoff is documented in the project README.
