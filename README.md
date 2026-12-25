@@ -29,7 +29,7 @@ The preview pane shows a progress bar for an uncached thumbnail. Even a fast req
 
 **Privacy/tradeoff:** thumbnail resizing uses wsrv.nl, a third-party service. It receives the public GitHub image URL and request metadata; its FAQ says request logs are kept for seven days. If you prefer not to use it, a source can provide its own thumbnail URL instead. Alacritty cannot display native terminal pixels, so Chafa falls back to colored text-art there; terminals with a supported graphics protocol can show raster previews.
 
-The source collection has no declared license. Images are not bundled with wallpick.
+Remote wallpapers are fetched from [dharmx/walls](https://github.com/dharmx/walls). Its maintainer says the images belong to their respective artists and suggests linking the repository for credit; the collection has no blanket license. Rights remain with each artist, so this tool does not grant permission to reuse or redistribute any image. Images are not bundled with wallpick.
 
 ## Add a source
 
