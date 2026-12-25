@@ -16,8 +16,9 @@ cat > "$bin/fzf" <<'MOCK'
 if [[ ${FAKE_FZF_CANCEL:-0} == 1 ]]; then
   exit 130
 fi
-IFS= read -r selected || exit 1
-printf '%s\n' "$selected"
+mapfile -t rows
+((${#rows[@]})) || exit 1
+printf '%s\n' "${rows[0]}"
 MOCK
 cat > "$bin/chafa" <<'MOCK'
 #!/usr/bin/env bash
@@ -45,4 +46,19 @@ if "$script_dir/wallpaper-picker" "$tmp/empty" >/dev/null 2>&1; then
 fi
 [[ ! -e $APPLY_LOG ]]
 
+install_home="$tmp/install-home"
+HOME=$install_home "$script_dir/setup.sh" >/dev/null
+[[ $(readlink "$install_home/.local/bin/wallpick") == "$script_dir/wallpaper-picker" ]]
+HOME=$install_home "$script_dir/setup.sh" >/dev/null
+
+conflict_home="$tmp/conflict-home"
+mkdir -p "$conflict_home/.local/bin"
+printf 'keep me\n' > "$conflict_home/.local/bin/wallpick"
+if HOME=$conflict_home "$script_dir/setup.sh" >/dev/null 2>&1; then
+  printf 'Expected setup to refuse an existing file.\n' >&2
+  exit 1
+fi
+[[ $(<"$conflict_home/.local/bin/wallpick") == 'keep me' ]]
+
+python3 -m unittest discover -s "$script_dir/tests" -p 'test_*.py'
 printf 'Smoke tests passed.\n'
