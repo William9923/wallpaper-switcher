@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  printf 'Usage: %s WALLPAPER_DIRECTORY\n' "${0##*/}"
+}
+
+if [[ ${1:-} == -h || ${1:-} == --help ]]; then
+  usage
+  exit 0
+fi
+
+if [[ $# -ne 1 || ! -d $1 ]]; then
+  usage >&2
+  exit 2
+fi
+
+library=$(cd -- "$1" && pwd -P)
+for command in fzf chafa plasma-apply-wallpaperimage; do
+  if ! command -v "$command" >/dev/null 2>&1; then
+    printf 'Missing required command: %s\n' "$command" >&2
+    exit 1
+  fi
+done
+
+# shortcut: newline-containing filenames are unsupported, switch to NUL-delimited input if they matter.
+mapfile -t wallpapers < <(
+  find "$library" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -print | LC_ALL=C sort
+)
+
+if ((${#wallpapers[@]} == 0)); then
+  printf 'No supported wallpapers found in %s\n' "$library" >&2
+  exit 1
+fi
+
+if ! selected=$(printf '%s\n' "${wallpapers[@]}" | fzf \
+  --prompt='wallpaper> ' \
+  --preview-window='right,60%,border-left' \
+  --preview='chafa --size="$FZF_PREVIEW_COLUMNS"x"$FZF_PREVIEW_LINES" -- {}'); then
+  exit 0
+fi
+
+[[ -n $selected ]] || exit 0
+if [[ ! -f $selected ]]; then
+  printf 'Selected wallpaper no longer exists: %s\n' "$selected" >&2
+  exit 1
+fi
+
+plasma-apply-wallpaperimage "$selected"
